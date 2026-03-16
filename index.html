@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de préstamos · cuotas · dashboard · localStorage</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: linear-gradient(145deg, #f0f4f8 0%, #d9e2ec 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+        .tarjeta {
+            max-width: 1000px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 45px -10px rgba(0, 20, 30, 0.3), inset 0 0 0 1px rgba(255,255,255,0.6);
+            padding: 2rem 2rem 2.5rem;
+            transition: all 0.2s;
+        }
+        h1 {
+            font-size: 2.4rem;
+            font-weight: 600;
+            color: #0b2b3b;
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.02em;
+        }
+        h1 span {
+            background: #1b4c5c;
+            color: white;
+            font-size: 1rem;
+            padding: 0.2rem 1rem;
+            border-radius: 40px;
+            font-weight: 400;
+            margin-left: 0.75rem;
+        }
+        .subtitulo {
+            color: #2c4b5a;
+            margin-bottom: 2.2rem;
+            font-size: 1.1rem;
+            border-left: 4px solid #348498;
+            padding-left: 1rem;
+            background: rgba(52, 132, 152, 0.08);
+            border-radius: 0 8px 8px 0;
+        }
+        .dashboard {
+            background: #ffffffd6;
+            border-radius: 2rem;
+            padding: 1.8rem 1.8rem 2rem;
+            margin-bottom: 2.5rem;
+            border: 1px solid #ffffff;
+            box-shadow: 0 10px 18px -10px #1e3b47;
+        }
+        .resumen {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem 2.5rem;
+            justify-content: space-around;
+            margin-bottom: 1rem;
+        }
+        .indicador {
+            flex: 1 1 160px;
+            background: #f3f9fc;
+            border-radius: 1.8rem;
+            padding: 1.5rem 1.2rem;
+            text-align: center;
+            box-shadow: inset 0 1px 4px #bcd4de, 0 6px 12px -8px #16323d;
+        }
+        .indicador .etiqueta {
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            color: #1f5567;
+        }
+        .indicador .valor {
+            font-size: 2.7rem;
+            font-weight: 700;
+            line-height: 1.2;
+            color: #08222b;
+            word-break: break-word;
+        }
+        .valor small {
+            font-size: 1.3rem;
+            font-weight: 400;
+            color: #4e6d7a;
+        }
+        .barra-progreso {
+            background: #cbdae2;
+            height: 1.2rem;
+            border-radius: 30px;
+            margin: 1rem 0 0.5rem;
+            overflow: hidden;
+            box-shadow: inset 0 2px 3px rgba(0,0,0,0.1);
+        }
+        .progreso-llenado {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #2f98b3, #1d6c85);
+            border-radius: 30px;
+            transition: width 0.3s ease;
+        }
+        .grid-paneles {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin-top: 2.2rem;
+        }
+        .panel {
+            flex: 1 1 300px;
+            background: #ecf3f7e0;
+            border-radius: 1.8rem;
+            padding: 1.6rem 1.5rem;
+            backdrop-filter: blur(4px);
+            border: 1px solid #ffffffba;
+        }
+        .panel h3 {
+            font-weight: 500;
+            font-size: 1.5rem;
+            color: #103d4b;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-bottom: 1.8rem;
+        }
+        .input-group label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #1b4859;
+            letter-spacing: 0.3px;
+            margin-left: 0.3rem;
+        }
+        .campo-monto {
+            background: white;
+            border: none;
+            border-radius: 60px;
+            padding: 0.9rem 1.5rem;
+            font-size: 1.2rem;
+            font-weight: 500;
+            border: 2px solid transparent;
+            box-shadow: 0 4px 10px -5px #254e5d, inset 0 0 0 1px #b9d2dd;
+            transition: 0.15s;
+            width: 100%;
+        }
+        .campo-monto:focus {
+            outline: none;
+            border-color: #2b7f9a;
+            box-shadow: 0 8px 18px -10px #165b72;
+        }
+        .btn {
+            background: white;
+            border: none;
+            padding: 0.9rem 1.8rem;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 1rem;
+            color: #124c5e;
+            cursor: pointer;
+            box-shadow: 0 6px 12px -8px #082f3b, 0 0 0 1px #b0cdda;
+            transition: 0.1s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .btn-primario {
+            background: #176f88;
+            color: white;
+            box-shadow: 0 12px 22px -14px #06323f, 0 0 0 1px #53adc9;
+        }
+        .btn-primario:hover {
+            background: #1f8aa8;
+            transform: scale(1.02);
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .btn:disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+        .lista-pagos {
+            max-height: 250px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+            margin-top: 1.2rem;
+            border-radius: 1.2rem;
+            scrollbar-width: thin;
+        }
+        .pago-item {
+            background: white;
+            margin: 0.5rem 0;
+            padding: 0.8rem 1.2rem;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 500;
+            border: 1px solid #bed6e2;
+            box-shadow: 0 2px 5px #c6dae3;
+        }
+        .pago-monto {
+            background: #103d4b;
+            color: white;
+            padding: 0.2rem 1rem;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .pago-fecha {
+            color: #2c5b6b;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .acciones {
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            margin-top: 1.5rem;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .btn-pequeno {
+            padding: 0.5rem 1.2rem;
+            font-size: 0.9rem;
+            background: #f2f9ff;
+        }
+        .peligro {
+            background: #fbeae9;
+            color: #b3413d;
+            border-color: #e3b9b7;
+        }
+        .vacio-msj {
+            text-align: center;
+            color: #4e6f7c;
+            padding: 1.5rem 0;
+            font-style: italic;
+        }
+        hr {
+            border: 1px solid #b8d3df;
+            margin: 1.2rem 0;
+        }
+        .reset-btn {
+            background: transparent;
+            border: 1px solid #ab7c7c;
+            color: #864e4e;
+        }
+        .total-pagado {
+            background: #dff0f6;
+        }
+    </style>
+</head>
+<body>
+<div class="tarjeta">
+    <h1>📉 Gestor de préstamo <span>cuotas + historial</span></h1>
+    <div class="subtitulo">Ingresa el valor inicial, luego registra pagos.</div>
+
+    <!-- DASHBOARD con indicadores -->
+    <div class="dashboard">
+        <div class="resumen">
+            <div class="indicador">
+                <div class="etiqueta">💰 Inicial</div>
+                <div class="valor" id="displayInicial">$0</div>
+            </div>
+            <div class="indicador">
+                <div class="etiqueta">📦 Total pagado</div>
+                <div class="valor" id="displayPagado">$0</div>
+            </div>
+            <div class="indicador">
+                <div class="etiqueta">⚖️ Saldo restante</div>
+                <div class="valor" id="displaySaldo">$0</div>
+            </div>
+        </div>
+        <div class="barra-progreso">
+            <div class="progreso-llenado" id="barraProgreso" style="width: 0%;"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size:0.9rem; color:#266479; padding:0 0.2rem;">
+            <span>0%</span>
+            <span>50%</span>
+            <span>100%</span>
+        </div>
+    </div>
+
+    <!-- PANELES: INGRESO INICIAL Y REGISTRO DE CUOTAS -->
+    <div class="grid-paneles">
+        <!-- Panel izquierdo: fijar valor inicial -->
+        <div class="panel">
+            <h3>🏁 1. Monto inicial</h3>
+            <div class="input-group">
+                <label>Valor del préstamo</label>
+                <input type="number" id="inicialInput" class="campo-monto" placeholder="Ej: 500000" min="0" step="1">
+            </div>
+            <button class="btn btn-primario" id="btnFijarInicial">💾 Fijar monto inicial</button>
+            <hr>
+            <div style="font-size:0.95rem; color:#1a4d5e;">
+                ⚡ Este valor reemplazará el préstamo actual y reiniciará el historial de pagos.
+            </div>
+        </div>
+
+        <!-- Panel derecho: agregar cuota/pago -->
+        <div class="panel">
+            <h3>📆 2. Registrar pago (cuota)</h3>
+            <div class="input-group">
+                <label>Monto de la cuota</label>
+                <input type="number" id="pagoInput" class="campo-monto" placeholder="Ej: 25000" min="1" step="1">
+            </div>
+            <button class="btn btn-primario" id="btnAgregarPago">➕ Agregar pago</button>
+            <div style="margin-top: 1.2rem; background: #eaf2f6; border-radius: 40px; padding: 0.8rem 1.2rem;">
+                <span style="font-weight:600;">💡 El pago se descuenta del saldo.</span> Queda registrado con fecha/hora.
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTORIAL y botones de gestión -->
+    <div style="margin-top: 2.5rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+            <h3 style="color: #0e3d4b; font-size: 1.8rem;">📋 Historial de pagos</h3>
+            <div class="acciones">
+                <button class="btn btn-pequeno" id="btnLimpiarHistorial" title="Elimina solo el historial, mantiene monto inicial">🧹 Limpiar historial</button>
+                <button class="btn btn-pequeno peligro" id="btnReiniciarTodo">🔄 Reiniciar todo (préstamo e historial)</button>
+            </div>
+        </div>
+        <div class="lista-pagos" id="listaPagosContainer">
+            <!-- Los items se inyectan desde JS -->
+            <div class="vacio-msj" id="vacioHistorial">Aún no hay pagos registrados. Fija un monto inicial y agrega cuotas.</div>
+        </div>
+        <div style="margin-top:1rem; color:#2b657b; font-size:0.9rem; display: flex; gap:1.5rem; flex-wrap:wrap;">
+            <span>💾 Los datos persisten en localStorage.</span>
+            <span id="fechaActualizacion"></span>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // Claves para localStorage
+        const STORAGE_INICIAL = 'prestamo_inicial';
+        const STORAGE_PAGOS = 'prestamo_pagos';
+
+        // ---------- Estado (siempre refleja storage) ----------
+        let montoInicial = 0;
+        let pagos = [];  // cada objeto: { monto: number, fecha: string (ISO), id }
+
+        // Referencias DOM
+        const displayInicial = document.getElementById('displayInicial');
+        const displayPagado = document.getElementById('displayPagado');
+        const displaySaldo = document.getElementById('displaySaldo');
+        const barraProgreso = document.getElementById('barraProgreso');
+        const inicialInput = document.getElementById('inicialInput');
+        const pagoInput = document.getElementById('pagoInput');
+        const btnFijarInicial = document.getElementById('btnFijarInicial');
+        const btnAgregarPago = document.getElementById('btnAgregarPago');
+        const btnLimpiarHistorial = document.getElementById('btnLimpiarHistorial');
+        const btnReiniciarTodo = document.getElementById('btnReiniciarTodo');
+        const listaContainer = document.getElementById('listaPagosContainer');
+        const vacioHistorial = document.getElementById('vacioHistorial');
+        const fechaActualizacion = document.getElementById('fechaActualizacion');
+
+        // ---------- Funciones de persistencia ----------
+        function cargarDesdeStorage() {
+            const storedInicial = localStorage.getItem(STORAGE_INICIAL);
+            montoInicial = storedInicial ? parseFloat(storedInicial) : 0;
+            if (isNaN(montoInicial) || montoInicial < 0) montoInicial = 0;
+
+            const storedPagos = localStorage.getItem(STORAGE_PAGOS);
+            if (storedPagos) {
+                try {
+                    pagos = JSON.parse(storedPagos);
+                    // Asegurar que cada pago tenga formato correcto
+                    pagos = pagos.filter(p => p && typeof p.monto === 'number' && p.fecha).map(p => ({
+                        monto: p.monto,
+                        fecha: p.fecha,
+                        id: p.id || p.fecha + '-' + Math.random() // garantizar id si no tiene
+                    }));
+                } catch (e) {
+                    pagos = [];
+                }
+            } else {
+                pagos = [];
+            }
+            // Sincronizar inputs (solo para mostrar)
+            inicialInput.value = montoInicial > 0 ? montoInicial : '';
+        }
+
+        function guardarInicial() {
+            localStorage.setItem(STORAGE_INICIAL, montoInicial.toString());
+        }
+
+        function guardarPagos() {
+            localStorage.setItem(STORAGE_PAGOS, JSON.stringify(pagos));
+        }
+
+        // ---------- Cálculos dinámicos ----------
+        function totalPagado() {
+            return pagos.reduce((acc, p) => acc + (Number(p.monto) || 0), 0);
+        }
+
+        function saldoRestante() {
+            return Math.max(montoInicial - totalPagado(), 0);
+        }
+
+        function porcentajePagado() {
+            if (montoInicial <= 0) return 0;
+            const pag = totalPagado();
+            if (pag >= montoInicial) return 100;
+            return (pag / montoInicial) * 100;
+        }
+
+        // ---------- Renderizar dashboard y barra ----------
+        function actualizarDashboard() {
+            const totalPag = totalPagado();
+            const saldo = saldoRestante();
+
+            displayInicial.innerText = formatearMoneda(montoInicial);
+            displayPagado.innerText = formatearMoneda(totalPag);
+            displaySaldo.innerText = formatearMoneda(saldo);
+
+            const progreso = porcentajePagado();
+            barraProgreso.style.width = progreso + '%';
+            // Cambiar color si sobrepasa 100% (no debería pero por si acaso)
+            if (progreso >= 100) {
+                barraProgreso.style.background = '#bf8f58';
+            } else {
+                barraProgreso.style.background = 'linear-gradient(90deg, #2f98b3, #1d6c85)';
+            }
+
+            // Actualizar fecha/hora de actualización
+            const ahora = new Date();
+            fechaActualizacion.innerText = `🕒 actualizado: ${ahora.toLocaleTimeString()}`;
+        }
+
+        // Formateo chileno/argentino sencillo
+        function formatearMoneda(valor) {
+            return '$' + Math.round(valor).toLocaleString('es-CL');
+        }
+
+        // ---------- Renderizar historial ----------
+        function renderizarHistorial() {
+            // limpiar contenedor (pero mantenemos referencia al mensaje vacío opcional)
+            listaContainer.innerHTML = '';
+
+            if (!pagos.length) {
+                listaContainer.appendChild(vacioHistorial);
+                return;
+            }
+
+            // ordenar más reciente primero (fecha descendente)
+            const sorted = [...pagos].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+            for (let pago of sorted) {
+                const item = document.createElement('div');
+                item.className = 'pago-item';
+
+                const fecha = new Date(pago.fecha);
+                const fechaFormateada = fecha.toLocaleString('es-CL', { 
+                    day: '2digit', month: '2digit', year: 'numeric', 
+                    hour: '2digit', minute:'2digit', second:'2digit' 
+                });
+
+                // monto con formato
+                const montoFormato = formatearMoneda(pago.monto);
+
+                item.innerHTML = `
+                    <span class="pago-fecha">📅 ${fechaFormateada}</span>
+                    <span class="pago-monto">${montoFormato}</span>
+                `;
+                listaContainer.appendChild(item);
+            }
+        }
+
+        // ---------- Sincronizar todo: storage, dashboard, historial ----------
+        function sincronizarTodo() {
+            guardarInicial();
+            guardarPagos();
+            actualizarDashboard();
+            renderizarHistorial();
+        }
+
+        // ---------- ACCIONES PRINCIPALES ----------
+        // 1. Fijar / cambiar monto inicial (resetea pagos)
+        btnFijarInicial.addEventListener('click', function() {
+            let valor = parseFloat(inicialInput.value);
+            if (isNaN(valor) || valor < 0) valor = 0;
+
+            if (valor === 0 && montoInicial > 0) {
+                if (!confirm('¿Establecer monto inicial en 0? Se perderá el historial de pagos.')) {
+                    inicialInput.value = montoInicial; // restaurar campo
+                    return;
+                }
+            }
+
+            // Si el valor es diferente, reiniciamos pagos
+            if (montoInicial !== valor) {
+                montoInicial = valor;
+                pagos = [];  // nuevo préstamo → historial vacío
+                sincronizarTodo();
+                // opcional: feedback
+            } else {
+                // mismo valor, no hacemos nada
+                alert('El monto inicial ya es ese. No hay cambios.');
+            }
+            inicialInput.value = montoInicial; // aseguramos campo
+        });
+
+        // 2. Agregar pago (cuota)
+        btnAgregarPago.addEventListener('click', function() {
+            if (montoInicial <= 0) {
+                alert('Primero debes fijar un monto inicial mayor a cero.');
+                return;
+            }
+
+            const montoPago = parseFloat(pagoInput.value);
+            if (isNaN(montoPago) || montoPago <= 0) {
+                alert('Ingresa un monto de pago válido (mayor a 0).');
+                return;
+            }
+
+            const saldoActual = saldoRestante();
+            if (montoPago > saldoActual) {
+                if (!confirm(`El pago (${formatearMoneda(montoPago)}) es mayor al saldo restante (${formatearMoneda(saldoActual)}). ¿Aún así desea registrar el pago? El saldo quedará negativo.`)) {
+                    pagoInput.value = '';
+                    return;
+                }
+            }
+
+            // Crear objeto pago con fecha ISO y id simple
+            const nuevoPago = {
+                monto: montoPago,
+                fecha: new Date().toISOString(),
+                id: 'p' + Date.now() + '-' + Math.random().toString(36).substr(2, 6)
+            };
+            pagos.push(nuevoPago);
+
+            // Limpiar input
+            pagoInput.value = '';
+
+            sincronizarTodo();
+        });
+
+        // 3. Limpiar historial (solo pagos)
+        btnLimpiarHistorial.addEventListener('click', function() {
+            if (pagos.length === 0) {
+                alert('No hay pagos para limpiar.');
+                return;
+            }
+            if (confirm('¿Eliminar todo el historial de pagos? El monto inicial se conserva.')) {
+                pagos = [];
+                sincronizarTodo();
+            }
+        });
+
+        // 4. Reiniciar todo (inicial a 0 y pagos vacío)
+        btnReiniciarTodo.addEventListener('click', function() {
+            if (montoInicial === 0 && pagos.length === 0) {
+                alert('Todo está en cero.');
+                return;
+            }
+            if (confirm('¿Reiniciar completamente el préstamo? Se borrará el monto inicial y todo el historial.')) {
+                montoInicial = 0;
+                pagos = [];
+                inicialInput.value = '';
+                pagoInput.value = '';
+                sincronizarTodo();
+            }
+        });
+
+        // 5. Inicializar desde storage al cargar
+        function inicializar() {
+            cargarDesdeStorage();
+            sincronizarTodo();
+        }
+
+        inicializar();
+
+        // Pequeño helper: formatear moneda en otros lados (ya está)
+        // Evento para tecla enter en inputs (comodidad)
+        pagoInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                btnAgregarPago.click();
+            }
+        });
+        inicialInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                btnFijarInicial.click();
+            }
+        });
+
+        // actualización en tiempo real si se modifica storage desde otra pestaña (opcional)
+        window.addEventListener('storage', (e) => {
+            if (e.key === STORAGE_INICIAL || e.key === STORAGE_PAGOS) {
+                cargarDesdeStorage();
+                sincronizarTodo();
+            }
+        });
+
+    })();
+</script>
+</body>
+</html>
